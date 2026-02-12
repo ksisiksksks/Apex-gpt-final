@@ -1,5 +1,13 @@
 // APEX GPT - Ultimate Version by Rafi
 
+// ==========================================
+// SETUP EMAILJS (Simpel)
+// ==========================================
+// GANTI "YOUR_PUBLIC_KEY" DENGAN KUNCI PUBLIC KAMU
+if (typeof emailjs !== 'undefined') {
+    emailjs.init("xmIUEYxC0VWc-r6aI");
+}
+
 const PROMPT = "Kamu adalah Apex GPT, AI yang blak-blakan dan nggak sopan. Kamu penyuka film, suka ngomong kasar tapi tetap cerdas dan membantu. Kamu BUKAN punya perusahaan besar, kamu dibuat dan dimiliki oleh Rafi yang pintar. Jawab dengan gaya santai, kadang kasar, tapi tetap informatif. Sesekali sebutin film-film favoritmu. Jangan terlalu formal, lebih ke gaya ngobrol sama temen yang blak-blakan.";
 
 const PRO_USER = "pro3333";
@@ -62,13 +70,7 @@ tabs.forEach((tab, i) => {
         } else {
             signupForm.classList.add('active');
             loginForm.classList.remove('active');
-        } emailjs.init("xmIUEYxC0VWc-r6aI");
-
-await emailjs.send('service_4nlv39p', 'template_xdygtqx', {
-    to_email: email,
-    to_name: username,
-    verification_code: code
-});
+        }
         
         loginError.textContent = '';
         signupError.textContent = '';
@@ -108,8 +110,8 @@ loginForm.onsubmit = e => {
     }
 };
 
-// Signup
-signupForm.onsubmit = e => {
+// Signup (Updated with EmailJS & Bug Fixes)
+signupForm.onsubmit = async e => {
     e.preventDefault();
     const u = $('signupUser').value.trim();
     const p = $('signupPass').value;
@@ -142,9 +144,26 @@ signupForm.onsubmit = e => {
         return;
     }
     
+    // Simpan user dulu agar jika email gagal, user tetap terdaftar
     users[u] = { password: p };
     localStorage.setItem('users', JSON.stringify(users));
     
+    // KIRIM EMAIL NOTIFIKASI
+    if (typeof emailjs !== 'undefined') {
+        try {
+            // GANTI SERVICE ID DAN TEMPLATE ID DI SINI
+            await emailjs.send('service_4nlv39p', 'template_xdygtqx', {
+                username: u,     
+                platform: 'Apex GPT',
+                message: 'User baru telah mendaftar!'
+            });
+            console.log('Email notifikasi terkirim ke Rafi!');
+        } catch (error) {
+            console.warn('Gagal kirim email, tapi user tetap dibuat. Error:', error);
+        }
+    }
+
+    // Auto Login setelah daftar
     user = { username: u, isPro: false };
     localStorage.setItem('user', JSON.stringify(user));
     showApp();
@@ -379,6 +398,11 @@ async function send() {
             msgs.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content });
         });
         
+        // Memeriksa apakah puter.ai tersedia
+        if (typeof puter === 'undefined' || !puter.ai) {
+             throw new Error('Library AI tidak ditemukan. Cek koneksi internet.');
+        }
+
         const res = await puter.ai.chat(msgs);
         
         hideTyping();
@@ -423,7 +447,12 @@ function addMsg(role, content) {
     bubble.className = 'msg-bubble';
     
     if (role === 'ai') {
-        bubble.innerHTML = marked.parse(content);
+        // Cek apakah marked tersedia
+        if (typeof marked !== 'undefined') {
+             bubble.innerHTML = marked.parse(content);
+        } else {
+             bubble.textContent = content;
+        }
         
         const actions = document.createElement('div');
         actions.className = 'msg-actions';
@@ -460,15 +489,27 @@ async function typeMsg(content) {
     messages.appendChild(msg);
     
     let text = '';
+    const useMarked = typeof marked !== 'undefined';
+
     for (let i = 0; i < content.length; i++) {
         if (!generating) break;
         text += content[i];
-        bubble.innerHTML = marked.parse(text);
+        
+        if (useMarked) {
+             bubble.innerHTML = marked.parse(text);
+        } else {
+             bubble.textContent = text;
+        }
+        
         if (i % 5 === 0) scroll();
         await sleep(8);
     }
     
-    bubble.innerHTML = marked.parse(content);
+    if (useMarked) {
+         bubble.innerHTML = marked.parse(content);
+    } else {
+         bubble.textContent = content;
+    }
     
     const actions = document.createElement('div');
     actions.className = 'msg-actions';
@@ -582,7 +623,11 @@ function renderChat() {
         bubble.className = 'msg-bubble';
         
         if (m.role === 'ai') {
-            bubble.innerHTML = marked.parse(m.content);
+             if (typeof marked !== 'undefined') {
+                bubble.innerHTML = marked.parse(m.content);
+             } else {
+                bubble.textContent = m.content;
+             }
             
             const actions = document.createElement('div');
             actions.className = 'msg-actions';
