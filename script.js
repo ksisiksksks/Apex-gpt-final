@@ -62,7 +62,13 @@ tabs.forEach((tab, i) => {
         } else {
             signupForm.classList.add('active');
             loginForm.classList.remove('active');
-        }
+        } emailjs.init("xmIUEYxC0VWc-r6aI");
+
+await emailjs.send('service_4nlv39p', 'template_xdygtqx', {
+    to_email: email,
+    to_name: username,
+    verification_code: code
+});
         
         loginError.textContent = '';
         signupError.textContent = '';
